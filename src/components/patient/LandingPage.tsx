@@ -9,7 +9,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useDb } from '../../context/DbContext';
-
+import heroImage from '../../assets/images/hero_pharmacy_finder_1793547646367.jpg';
 interface LandingPageProps {
   onSearchClick: () => void;
   onRegisterPharmacyClick: () => void;
@@ -22,7 +22,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const { publicStats } = useDb();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const heroImage = '/src/assets/images/hero_pharmacy_finder_1793547646367.jpg';
+  
 
   const verifiedPharmaciesCount = publicStats.verifiedPharmaciesCount;
   const inStockCount = publicStats.verifiedStockListingsCount;
