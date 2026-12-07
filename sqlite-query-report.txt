@@ -1,0 +1,248 @@
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\db.ts:3: import Database from 'better-sqlite3';
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\db.ts:50: db.pragma('journal_mode = WAL');
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\db.ts:51: db.pragma('foreign_keys = ON');
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\db.ts:52: db.pragma('busy_timeout = 5000');
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:3: import type Database from 'better-sqlite3';
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:19: email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:30: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:31: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:37: email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:39: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:49: email TEXT NOT NULL COLLATE NOCASE,
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:60: drug_license_number TEXT NOT NULL UNIQUE COLLATE NOCASE,
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:71: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:72: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:91: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:92: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:107: last_updated TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:108: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:124: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:125: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:142: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:167: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:168: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:183: responded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:192: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:202: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:217: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:232: recorded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:246: timestamp TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:260: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:261: updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:272: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:299: revoked_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:316: created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:330: db.pragma('wal_checkpoint(TRUNCATE)');
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:347: applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:352: .prepare('SELECT version FROM schema_migrations')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:365: const insertMigration = db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts:370: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:3: import type Database from 'better-sqlite3';
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:251: const countRow = db.prepare('SELECT COUNT(*) as cnt FROM medicines').get() as { cnt: number };
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:253: const insertMed = db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:260: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:287: .prepare('SELECT id, role FROM users WHERE email = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:295: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:296: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:301: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts:308: db.prepare("UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts:48: .prepare('SELECT 1 FROM revoked_tokens WHERE jti = ? LIMIT 1')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts:67: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts:70: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts:71: "DELETE FROM revoked_tokens WHERE expires_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts:201: .prepare('SELECT id, role, email, name, phone, district, locality FROM users WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:25: .prepare('SELECT * FROM pharmacies ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:28: .prepare('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:31: .prepare('SELECT * FROM pharmacy_inventory WHERE is_active = 1 ORDER BY last_updated DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:34: .prepare('SELECT * FROM inventory_update_history ORDER BY updated_at DESC LIMIT 150')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:37: .prepare('SELECT * FROM medicine_requests ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:40: .prepare('SELECT * FROM request_responses ORDER BY responded_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:43: .prepare('SELECT * FROM complaints ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:46: .prepare('SELECT * FROM search_query_logs ORDER BY timestamp DESC LIMIT 100')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:76: const pharmacy = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(req.params.id) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:85: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:86: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:90: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:106: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:114: const updated = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(pharmacy.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:149: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:171: const created = db.prepare('SELECT * FROM medicines WHERE id = ?').get(id) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:183: const existing = db.prepare('SELECT id FROM medicines WHERE id = ?').get(req.params.id);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:203: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:208: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:226: const updated = db.prepare('SELECT * FROM medicines WHERE id = ?').get(req.params.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:241: const existing = db.prepare('SELECT id FROM complaints WHERE id = ?').get(req.params.id);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:248: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:252: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts:256: const updated = db.prepare('SELECT * FROM complaints WHERE id = ?').get(req.params.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:74: const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(resolvedEmail);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:85: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:104: const createdRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:129: const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:228: const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:237: .prepare('SELECT id FROM pharmacies WHERE drug_license_number = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:252: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:253: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:272: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:304: const admins = db.prepare("SELECT id FROM users WHERE role = 'admin'").all() as Array<{ id: string }>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:305: const insertNotif = db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:321: const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:322: const pharmacyRow = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(pharmacyId) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:351: const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:371: .prepare('SELECT * FROM pharmacies WHERE owner_id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:392: .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:416: .prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:438: const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:448: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:449: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:454: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:456: VALUES (?, ?, ?, 'full_oversight', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:461: const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:487: let userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:494: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:495: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:499: db.prepare('INSERT INTO admin_users (id, user_id, email) VALUES (?, ?, ?)').run(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:506: userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:508: db.prepare("UPDATE admin_users SET last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:516: const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:530: db.prepare("UPDATE admin_users SET last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:552: const userRow = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:560: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:588: .prepare('SELECT id, password_hash FROM users WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:597: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:598: "UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:633: const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(decoded.userId) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts:646: .prepare('SELECT * FROM pharmacies WHERE owner_id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:25: const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.authUser!.id) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:73: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:83: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:97: const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.authUser!.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:114: .prepare('SELECT * FROM medicine_requests WHERE patient_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:122: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:129: .prepare('SELECT * FROM complaints WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:133: .prepare('SELECT medicine_id FROM saved_medicines WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:137: .prepare('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:141: .prepare('SELECT * FROM search_query_logs WHERE user_id = ? ORDER BY timestamp DESC LIMIT 100')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:145: .prepare('SELECT * FROM customer_history WHERE patient_id = ? ORDER BY recorded_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:167: .prepare('SELECT * FROM medicine_requests WHERE patient_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:175: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:218: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:219: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:248: .prepare("SELECT owner_id FROM pharmacies WHERE id = ? AND verification_status = 'verified' AND is_active = 1")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:252: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:253: "SELECT owner_id FROM pharmacies WHERE district = ? COLLATE NOCASE AND verification_status = 'verified' AND is_active = 1"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:258: const insertNotif = db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:274: const created = db.prepare('SELECT * FROM medicine_requests WHERE id = ?').get(requestId) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:291: .prepare('SELECT id, patient_id FROM medicine_requests WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:303: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:304: "UPDATE medicine_requests SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:319: .prepare('SELECT * FROM customer_history WHERE patient_id = ? ORDER BY recorded_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:322: .prepare('SELECT * FROM search_query_logs WHERE user_id = ? ORDER BY timestamp DESC LIMIT 100')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:338: .prepare('SELECT medicine_id FROM saved_medicines WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:353: .prepare('SELECT id FROM saved_medicines WHERE user_id = ? AND medicine_id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:357: db.prepare('DELETE FROM saved_medicines WHERE id = ?').run(existing.id);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:360: const medExists = db.prepare('SELECT id FROM medicines WHERE id = ?').get(medicineId);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:365: db.prepare('INSERT INTO saved_medicines (id, user_id, medicine_id) VALUES (?, ?, ?)').run(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:381: .prepare('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:396: .prepare('SELECT id FROM saved_pharmacies WHERE user_id = ? AND pharmacy_id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:400: db.prepare('DELETE FROM saved_pharmacies WHERE id = ?').run(existing.id);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:403: const phExists = db.prepare('SELECT id FROM pharmacies WHERE id = ?').get(pharmacyId);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:408: db.prepare('INSERT INTO saved_pharmacies (id, user_id, pharmacy_id) VALUES (?, ?, ?)').run(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:435: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:440: const row = db.prepare('SELECT * FROM search_query_logs WHERE id = ?').get(id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:455: ? (db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all() as Array<Record<string, any>>)
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:457: .prepare('SELECT * FROM complaints WHERE user_id = ? ORDER BY created_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:476: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts:481: const created = db.prepare('SELECT * FROM complaints WHERE id = ?').get(id) as Record<string, any>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\medicines.ts:20: .prepare('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\medicines.ts:54: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\medicines.ts:245: .prepare("SELECT * FROM pharmacies WHERE verification_status = 'verified' AND is_active = 1 ORDER BY name ASC")
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\notifications.ts:13: .prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 100')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\notifications.ts:20: db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ? AND read = 0').run(req.authUser!.id);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\notifications.ts:26: db.prepare('UPDATE notifications SET read = 1 WHERE id = ? AND user_id = ?').run(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacies.ts:25: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacies.ts:31: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:28: return db.prepare('SELECT * FROM pharmacies WHERE owner_id = ?').get(ownerId) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:39: .prepare('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:55: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:61: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:68: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:71: OR (target_pharmacy_id IS NULL AND preferred_district = ? COLLATE NOCASE)
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:77: .prepare('SELECT * FROM request_responses WHERE pharmacy_id = ? ORDER BY responded_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:157: .prepare('SELECT id FROM pharmacies WHERE drug_license_number = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:170: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:236: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:248: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:282: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:318: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:337: .prepare('SELECT id FROM medicines WHERE LOWER(name) = LOWER(?) AND LOWER(strength) = LOWER(?) LIMIT 1')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:344: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:350: createdMedicineRow = db.prepare('SELECT * FROM medicines WHERE id = ?').get(medicineId) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:357: const medExists = db.prepare('SELECT id FROM medicines WHERE id = ?').get(medicineId);
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:367: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:385: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:392: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:413: .prepare('SELECT * FROM pharmacy_inventory WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:437: .prepare('SELECT * FROM pharmacy_inventory WHERE id = ? AND pharmacy_id = ? AND is_active = 1')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:463: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:464: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:473: last_updated = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:487: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:490: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:496: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:516: const med = db.prepare('SELECT name FROM medicines WHERE id = ?').get(existing.medicine_id) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:519: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:533: const updated = db.prepare('SELECT * FROM pharmacy_inventory WHERE id = ?').get(existing.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:555: .prepare('SELECT * FROM pharmacy_inventory WHERE id = ? AND pharmacy_id = ? AND is_active = 1')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:572: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:573: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:577: last_updated = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:581: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:583: SET quantity = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:587: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:606: const med = db.prepare('SELECT name FROM medicines WHERE id = ?').get(existing.medicine_id) as
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:609: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:623: const updated = db.prepare('SELECT * FROM pharmacy_inventory WHERE id = ?').get(existing.id) as Record<
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:645: .prepare('SELECT * FROM pharmacy_inventory WHERE id = ? AND pharmacy_id = ? AND is_active = 1')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:653: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:654: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:655: "UPDATE pharmacy_inventory SET is_active = 0, last_updated = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:658: db.prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:659: "UPDATE inventory_batches SET is_active = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE inventory_id = ?"
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:662: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:695: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:711: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:714: OR (target_pharmacy_id IS NULL AND preferred_district = ? COLLATE NOCASE)
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:720: .prepare('SELECT * FROM request_responses WHERE pharmacy_id = ? ORDER BY responded_at DESC')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:739: .prepare('SELECT * FROM medicine_requests WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:774: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:775: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:792: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:796: updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:800: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:813: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:835: .prepare('SELECT * FROM request_responses WHERE id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:958: .prepare('SELECT id, file_name, created_at FROM import_history WHERE pharmacy_id = ? AND file_hash = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:975: const catalogueMedicines = db.prepare('SELECT * FROM medicines WHERE is_active = 1').all() as Array<Record<string, any>>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:976: const existingInventory = db.prepare('SELECT * FROM pharmacy_inventory WHERE pharmacy_id = ? AND is_active = 1').all(owned.id) as Array<Record<string, any>>;
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1138: .prepare('SELECT id, created_at FROM import_history WHERE pharmacy_id = ? AND file_hash = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1152: const tx = db.transaction(() => {
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1185: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1193: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1211: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1245: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1252: .prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1260: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1281: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1296: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1314: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1334: db.prepare(`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1370: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1376: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts:1379: AND (target_pharmacy_id = ? OR (target_pharmacy_id IS NULL AND preferred_district = ? COLLATE NOCASE))`
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\uploads.ts:77: .prepare('SELECT owner_id FROM pharmacies WHERE license_document_path = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\uploads.ts:91: .prepare('SELECT patient_id, target_pharmacy_id, preferred_district FROM medicine_requests WHERE prescription_file_path = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\uploads.ts:104: .prepare('SELECT id, district FROM pharmacies WHERE owner_id = ?')
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\utils\events.ts:2: import type Database from 'better-sqlite3';
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\utils\events.ts:47: .prepare(
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\utils\events.ts:58: .prepare(

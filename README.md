@@ -10,7 +10,7 @@ MediFind is a full-stack, responsive healthcare web application built to help pa
 
 - **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide Icons, and Google Maps Platform (`@vis.gl/react-google-maps`).
 - **Backend**: Node.js + Express (`server.ts`) serving authenticated REST APIs, Server-Sent Events (`GET /api/events`) for live homepage statistics and cross-dashboard updates, and local document storage.
-- **Database**: Persistent local **SQLite** via `better-sqlite3` stored at `server/database/medifind.sqlite` (configurable via `MEDIFIND_DB_PATH`) with WAL journaling, foreign key enforcement (`PRAGMA foreign_keys = ON`), atomic ACID transactions, and automatic pre-migration database backups.
+- **Database**: Supabase PostgreSQL using a single `pg` connection pool, parameterized queries, repeatable schema initialization, and transaction-safe inventory updates.
 - **Database Tables**:
   `users`, `pharmacies`, `medicines`, `pharmacy_inventory`, `inventory_update_history`, `medicine_requests`, `request_responses`, `saved_medicines`, `saved_pharmacies`, `notifications`, `complaints`, `search_query_logs`, `user_recent_searches`, `reservation_history`, and `schema_migrations`.
 
@@ -19,12 +19,12 @@ MediFind is a full-stack, responsive healthcare web application built to help pa
 ## Key Capabilities
 
 ### 1. Public Homepage & Live Statistics
-- **Strict Pre-Login Access Control**: Unauthenticated visitors see the public homepage, live platform statistics (`Verified Pharmacies` and `Verified In-Stock Listings` queried directly from SQLite), and separate Customer / Pharmacy / Administrator login and registration portals.
+- **Strict Pre-Login Access Control**: Unauthenticated visitors see the public homepage, live platform statistics (`Verified Pharmacies` and `Verified In-Stock Listings` queried from PostgreSQL), and separate Customer / Pharmacy / Administrator login and registration portals.
 - **Real-Time Counters**: Homepage statistics exclude unverified, suspended, or rejected pharmacies, deactivated inventory listings, zero-quantity rows, and expired medicine batches. Updates propagate via Server-Sent Events (`/api/events`) and polling.
 
 ### 2. Customer / Patient Experience
 - **Dedicated Customer Authentication**: Email/password registration and login (`bcryptjs` password hashing + `HttpOnly` JWT cookies), password update, and profile/location preferences isolated to the signed-in customer.
-- **GPS & Radius Search**: Uses `navigator.geolocation` (distinguishing permission denied, timeout, unavailable, and unsupported states cleanly without hardcoded overrides), manual Tamil Nadu district/locality selection across all 38 districts, and preset/custom radius filters (`1, 3, 5, 10, 15, 25 km` or custom km) powered by SQLite + Haversine distance sorting.
+- **GPS & Radius Search**: Uses `navigator.geolocation` (distinguishing permission denied, timeout, unavailable, and unsupported states cleanly without hardcoded overrides), manual Tamil Nadu district/locality selection across all 38 districts, and preset/custom radius filters (`1, 3, 5, 10, 15, 25 km` or custom km) powered by PostgreSQL + Haversine distance sorting.
 - **Detailed Search Listings**: Displays Medicine/Brand/Generic names, Strength, Composition, Dosage Form, Pharmacy Name & Full Address, Available Quantity, Stock Status, Listed Price & MRP, Distance, and Last Updated timestamp.
 - **Google Maps & Directions**: Interactive 2D Google Maps view (`AdvancedMarker` + `InfoWindow`) and driving/walking routes (`Route.computeRoutes`), plus phone (`tel:`) and WhatsApp (`wa.me`) links.
 - **Requests & Saved Items**: Submit medicine availability requests with optional prescription upload, cancel pending requests, bookmark medicines/pharmacies, and lodge grievances.
@@ -36,7 +36,7 @@ MediFind is a full-stack, responsive healthcare web application built to help pa
 
 ### 4. Administrator Oversight
 - **First-Run Setup & Role Protection**: When no administrator account exists yet and `ADMIN_PASSWORD` is unset, visit `/admin` (Administrator Sign In) to create the primary administrator account once. Optionally set `ADMIN_EMAIL` / `ADMIN_PASSWORD` via environment variables.
-- **Verification & Oversight**: Inspect uploaded license documents securely, approve/reject pending pharmacies, suspend/reactivate accounts, manage the master medicine catalogue, monitor live SQLite search logs, and resolve patient complaints.
+- **Verification & Oversight**: Inspect uploaded license documents securely, approve/reject pending pharmacies, suspend/reactivate accounts, manage the master medicine catalogue, monitor PostgreSQL search logs, and resolve patient complaints.
 
 ---
 
@@ -53,7 +53,8 @@ Copy `.env.example` to `.env` if customizing locally:
 
 ```env
 PORT=3000
-MEDIFIND_DB_PATH="server/database/medifind.sqlite"
+DATABASE_URL="postgresql://postgres:password@db.project-ref.supabase.co:5432/postgres"
+PGSSLMODE=require
 JWT_SECRET="replace-with-a-long-random-secret"
 VITE_GOOGLE_MAPS_API_KEY="your-google-maps-browser-api-key"
 # Optional bootstrap administrator credentials:

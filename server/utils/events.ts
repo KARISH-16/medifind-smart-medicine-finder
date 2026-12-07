@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import type Database from 'better-sqlite3';
+import type { Pool } from 'pg';
 import { isBatchExpired } from './helpers.ts';
 
 interface SseClient {
@@ -42,20 +42,18 @@ export interface PublicStatisticsPayload {
   updatedAt: string;
 }
 
-export function getPublicStatistics(db: Database.Database): PublicStatisticsPayload {
-  const verifiedPharmacies = db
-    .prepare(
+export async function getPublicStatistics(db: Pool): Promise<PublicStatisticsPayload> {
+  const verifiedResult = await db.query(
       `SELECT id, name, locality, district
        FROM pharmacies
        WHERE verification_status = 'verified' AND is_active = 1
        ORDER BY created_at ASC`
-    )
-    .all() as Array<{ id: string; name: string; locality: string; district: string }>;
+  );
+  const verifiedPharmacies = verifiedResult.rows as Array<{ id: string; name: string; locality: string; district: string }>;
 
   const verifiedIds = new Set(verifiedPharmacies.map((p) => p.id));
 
-  const inventoryRows = db
-    .prepare(
+  const inventoryResult = await db.query(
       `SELECT pi.pharmacy_id, pi.quantity, pi.expiry_date, pi.availability_status
        FROM pharmacy_inventory pi
        INNER JOIN pharmacies p ON p.id = pi.pharmacy_id
@@ -65,8 +63,8 @@ export function getPublicStatistics(db: Database.Database): PublicStatisticsPayl
          AND p.verification_status = 'verified'
          AND p.is_active = 1
          AND m.is_active = 1`
-    )
-    .all() as Array<{
+  );
+  const inventoryRows = inventoryResult.rows as Array<{
       pharmacy_id: string;
       quantity: number;
       expiry_date: string;
@@ -107,7 +105,7 @@ export function getPublicStatistics(db: Database.Database): PublicStatisticsPayl
   };
 }
 
-export function broadcastStatsAndRefresh(db: Database.Database, reason = 'data_changed'): void {
-  const stats = getPublicStatistics(db);
+export async function broadcastStatsAndRefresh(db: Pool, reason = 'data_changed'): Promise<void> {
+  const stats = await getPublicStatistics(db);
   broadcastEvent('stats_updated', { ...stats, reason });
 }

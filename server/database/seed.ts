@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type Database from 'better-sqlite3';
+import type { Pool } from 'pg';
 
 interface MedicineSeed {
   id: string;
@@ -246,67 +246,78 @@ const REFERENCE_MEDICINES: MedicineSeed[] = [
   },
 ];
 
-export function seedDatabase(db: Database.Database): void {
-  // Seed reference medicine catalogue only if medicines table is empty
-  const countRow = db.prepare('SELECT COUNT(*) as cnt FROM medicines').get() as { cnt: number };
-  if (countRow.cnt === 0) {
-    const insertMed = db.prepare(`
-      INSERT INTO medicines (
-        id, name, brand_name, generic_name, composition, strength, form,
-        manufacturer, prescription_required, standard_mrp, category, description, storage_instructions
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
+export async function seedDatabase(db: Pool): Promise<void> {
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    for (const m of REFERENCE_MEDICINES) {
+      await client.query(
+        `INSERT INTO medicines (
+          id, name, brand_name, generic_name, composition, strength, form,
+          manufacturer, prescription_required, standard_mrp, category, description,
+          storage_instructions
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+        ON CONFLICT (id) DO UPDATE SET
+          name = EXCLUDED.name,
+          brand_name = EXCLUDED.brand_name,
+          generic_name = EXCLUDED.generic_name,
+          composition = EXCLUDED.composition,
+          strength = EXCLUDED.strength,
+          form = EXCLUDED.form,
+          manufacturer = EXCLUDED.manufacturer,
+          prescription_required = EXCLUDED.prescription_required,
+          standard_mrp = EXCLUDED.standard_mrp,
+          category = EXCLUDED.category,
+          description = EXCLUDED.description,
+          storage_instructions = EXCLUDED.storage_instructions,
+          updated_at = to_char(clock_timestamp() AT TIME ZONE 'UTC',
+            'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`,
+        [
+          m.id, m.name, m.brandName, m.genericName, m.composition, m.strength,
+          m.form, m.manufacturer, m.prescriptionRequired, m.standardMrp,
+          m.category, m.description, m.storageInstructions,
+        ]
+      );
+    }
 
-    const tx = db.transaction(() => {
-      for (const m of REFERENCE_MEDICINES) {
-        insertMed.run(
-          m.id,
-          m.name,
-          m.brandName,
-          m.genericName,
-          m.composition,
-          m.strength,
-          m.form,
-          m.manufacturer,
-          m.prescriptionRequired,
-          m.standardMrp,
-          m.category,
-          m.description,
-          m.storageInstructions
-        );
-      }
-    });
-    tx();
-  }
-
-  // If environment-configured admin credentials exist, ensure that admin record is synced
   const envAdminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const envAdminPassword = process.env.ADMIN_PASSWORD?.trim();
   if (envAdminEmail && envAdminPassword) {
-    const existingAdminUser = db
-      .prepare('SELECT id, role FROM users WHERE email = ?')
-      .get(envAdminEmail) as { id: string; role: string } | undefined;
+    const existing = await client.query(
+      'SELECT id, role FROM users WHERE LOWER(email) = $1',
+      [envAdminEmail]
+    );
+    const hash = await bcrypt.hash(envAdminPassword, 12);
 
-    const hash = bcrypt.hashSync(envAdminPassword, 12);
-
-    if (!existingAdminUser) {
+    if (existing.rowCount === 0) {
       const userId = crypto.randomUUID();
       const adminId = crypto.randomUUID();
-      const tx = db.transaction(() => {
-        db.prepare(`
-          INSERT INTO users (id, name, email, phone, password_hash, role, state, district, locality)
-          VALUES (?, ?, ?, ?, ?, 'admin', 'Tamil Nadu', 'Chennai', 'Anna Nagar')
-        `).run(userId, 'State Drug Administrator', envAdminEmail, '+919840000001', hash);
-
-        db.prepare(`
-          INSERT INTO admin_users (id, user_id, email, permissions)
-          VALUES (?, ?, ?, 'full_oversight')
-        `).run(adminId, userId, envAdminEmail);
-      });
-      tx();
-    } else if (existingAdminUser.role === 'admin') {
-      db.prepare("UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?")
-        .run(hash, existingAdminUser.id);
+      await client.query(
+        `INSERT INTO users (id,name,email,phone,password_hash,role,state,district,locality)
+         VALUES ($1,$2,$3,$4,$5,'admin','Tamil Nadu','Chennai','Anna Nagar')`,
+        [userId, 'State Drug Administrator', envAdminEmail, '+919840000001', hash]
+      );
+      await client.query(
+        `INSERT INTO admin_users (id,user_id,email,permissions)
+         VALUES ($1,$2,$3,'full_oversight')
+         ON CONFLICT (user_id) DO UPDATE SET email = EXCLUDED.email`,
+        [adminId, userId, envAdminEmail]
+      );
+    } else if (existing.rows[0].role === 'admin') {
+      await client.query(
+        `UPDATE users SET password_hash=$1,
+          updated_at=to_char(clock_timestamp() AT TIME ZONE 'UTC',
+          'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+         WHERE id=$2`,
+        [hash, existing.rows[0].id]
+      );
     }
+  }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
 }

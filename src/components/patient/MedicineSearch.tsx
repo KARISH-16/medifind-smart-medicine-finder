@@ -163,7 +163,7 @@ export const MedicineSearch: React.FC<MedicineSearchProps> = ({ onRequireAuth })
     }
   };
 
-  // Debounced logging of search queries to SQLite search analytics
+  // Debounced logging of search queries to PostgreSQL search analytics
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) return;

@@ -604,7 +604,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div>
               <h3 className="text-base font-bold text-slate-900">Live Customer Search Queries</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Aggregated directly from verified search logs in SQLite ({searchLogs.length} total queries recorded)
+                Aggregated directly from verified search logs in PostgreSQL ({searchLogs.length} total queries recorded)
               </p>
             </div>
 

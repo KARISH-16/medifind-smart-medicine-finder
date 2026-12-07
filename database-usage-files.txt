@@ -1,0 +1,13 @@
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\db.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\migrations.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\database\seed.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\middleware\auth.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\admin.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\auth.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\customer.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\medicines.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\notifications.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacies.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\pharmacy.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\routes\uploads.ts
+C:\Users\User\Downloads\medifind-–-smart-medicine-availability-finder (2)\server\utils\events.ts

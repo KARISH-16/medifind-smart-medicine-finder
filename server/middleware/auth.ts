@@ -41,19 +41,19 @@ function getTokenRevocationKey(token: string, decoded: AuthTokenPayload): string
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function isTokenRevoked(revocationKey: string): boolean {
+async function isTokenRevoked(revocationKey: string): Promise<boolean> {
   try {
-    const db = getDb();
-    const row = db
-      .prepare('SELECT 1 FROM revoked_tokens WHERE jti = ? LIMIT 1')
-      .get(revocationKey);
-    return Boolean(row);
+    const result = await getDb().query(
+      'SELECT 1 FROM revoked_tokens WHERE jti = $1 LIMIT 1',
+      [revocationKey]
+    );
+    return (result.rowCount ?? 0) > 0;
   } catch {
     return false;
   }
 }
 
-export function revokeAuthToken(token: string): void {
+export async function revokeAuthToken(token: string): Promise<void> {
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthTokenPayload;
     if (!decoded || !decoded.userId) return;
@@ -63,13 +63,16 @@ export function revokeAuthToken(token: string): void {
         ? new Date(decoded.exp * 1000).toISOString()
         : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const db = getDb();
-    db.prepare(
-      'INSERT OR IGNORE INTO revoked_tokens (jti, user_id, expires_at) VALUES (?, ?, ?)'
-    ).run(key, decoded.userId, expiresAt);
-    db.prepare(
-      "DELETE FROM revoked_tokens WHERE expires_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-    ).run();
+    await getDb().query(
+      `INSERT INTO revoked_tokens (jti, user_id, expires_at)
+       VALUES ($1,$2,$3)
+       ON CONFLICT (jti) DO NOTHING`,
+      [key, decoded.userId, expiresAt]
+    );
+    await getDb().query(
+      `DELETE FROM revoked_tokens WHERE expires_at < $1`,
+      [new Date().toISOString()]
+    );
   } catch {
     // Token is already invalid or expired; no revocation record needed
   }
@@ -82,11 +85,11 @@ export function signAuthToken(payload: AuthTokenPayload): string {
   });
 }
 
-export function verifyAuthToken(token: string): AuthTokenPayload | null {
+export async function verifyAuthToken(token: string): Promise<AuthTokenPayload | null> {
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthTokenPayload;
     if (!decoded || !decoded.userId || !decoded.role) return null;
-    if (isTokenRevoked(getTokenRevocationKey(token, decoded))) {
+    if (await isTokenRevoked(getTokenRevocationKey(token, decoded))) {
       return null;
     }
     return decoded;
@@ -183,41 +186,44 @@ export function csrfGuard(req: Request, res: Response, next: NextFunction): void
   res.status(403).json({ error: 'CSRF validation failed. Missing valid request origin or header.' });
 }
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
   const token = extractTokenFromRequest(req);
   if (!token) {
     res.status(401).json({ error: 'Authentication required. Please sign in.' });
     return;
   }
 
-  const decoded = verifyAuthToken(token);
+  const decoded = await verifyAuthToken(token);
   if (!decoded) {
     res.status(401).json({ error: 'Your session has expired or is invalid. Please sign in again.' });
     return;
   }
 
-  const db = getDb();
-  const userRow = db
-    .prepare('SELECT id, role, email, name, phone, district, locality FROM users WHERE id = ?')
-    .get(decoded.userId) as
-    | {
-        id: string;
-        role: 'patient' | 'pharmacy' | 'admin';
-        email: string;
-        name: string;
-        phone: string;
-        district: string;
-        locality: string;
-      }
-    | undefined;
+  try {
+    const result = await getDb().query<{
+      id: string;
+      role: 'patient' | 'pharmacy' | 'admin';
+      email: string;
+      name: string;
+      phone: string;
+      district: string;
+      locality: string;
+    }>(
+      'SELECT id, role, email, name, phone, district, locality FROM users WHERE id = $1',
+      [decoded.userId]
+    );
+    const userRow = result.rows[0];
 
-  if (!userRow) {
-    res.status(401).json({ error: 'Account not found. Please sign in again.' });
-    return;
+    if (!userRow) {
+      res.status(401).json({ error: 'Account not found. Please sign in again.' });
+      return;
+    }
+
+    req.authUser = userRow;
+    next();
+  } catch (error) {
+    next(error);
   }
-
-  req.authUser = userRow;
-  next();
 }
 
 export function requireRole(...roles: Array<'patient' | 'pharmacy' | 'admin'>) {

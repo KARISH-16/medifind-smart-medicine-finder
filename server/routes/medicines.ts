@@ -13,12 +13,11 @@ export const medicinesRouter = Router();
 
 medicinesRouter.use(requireAuth);
 
-medicinesRouter.get('/catalogue', requireRole('patient', 'pharmacy', 'admin'), (_req, res) => {
+medicinesRouter.get('/catalogue', requireRole('patient', 'pharmacy', 'admin'), async (_req, res) => {
   try {
     const db = getDb();
-    const rows = db
-      .prepare('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC')
-      .all() as Array<Record<string, any>>;
+    const result = await db.query('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC');
+    const rows = result.rows as Array<Record<string, any>>;
     res.json({ medicines: rows.map(mapMedicineRow) });
   } catch (err) {
     console.error('Medicines catalogue error:', err);
@@ -29,7 +28,7 @@ medicinesRouter.get('/catalogue', requireRole('patient', 'pharmacy', 'admin'), (
 medicinesRouter.get(
   '/search',
   requireRole('patient', 'admin'),
-  (req: AuthenticatedRequest, res) => {
+  async (req, res) => {
     try {
       const db = getDb();
       const q = String(req.query.q || '').trim().toLowerCase();
@@ -50,9 +49,7 @@ medicinesRouter.get(
 
       const hasCoords = lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng);
 
-      const rows = db
-        .prepare(
-          `SELECT
+      const result = await db.query(`SELECT
              pi.id as inv_id,
              pi.pharmacy_id as inv_pharmacy_id,
              pi.medicine_id as inv_medicine_id,
@@ -110,9 +107,8 @@ medicinesRouter.get(
            WHERE pi.is_active = 1
              AND m.is_active = 1
              AND p.verification_status = 'verified'
-             AND p.is_active = 1`
-        )
-        .all() as Array<Record<string, any>>;
+             AND p.is_active = 1`);
+      const rows = result.rows as Array<Record<string, any>>;
 
       const results = [];
 
@@ -241,9 +237,8 @@ medicinesRouter.get(
         return a.listedPrice - b.listedPrice;
       });
 
-      const verifiedPhRows = db
-        .prepare("SELECT * FROM pharmacies WHERE verification_status = 'verified' AND is_active = 1 ORDER BY name ASC")
-        .all() as Array<Record<string, any>>;
+      const verifiedPhResult = await db.query("SELECT * FROM pharmacies WHERE verification_status = 'verified' AND is_active = 1 ORDER BY name ASC");
+      const verifiedPhRows = verifiedPhResult.rows as Array<Record<string, any>>;
 
       res.json({
         results,

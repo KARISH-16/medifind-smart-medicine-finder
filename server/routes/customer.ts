@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { getDb } from '../database/db.ts';
+import { getDb, withTransaction } from '../database/db.ts';
 import { requireAuth, requireRole, type AuthenticatedRequest } from '../middleware/auth.ts';
 import {
   mapComplaintRow,
@@ -13,16 +13,17 @@ import {
   validateIndianPhone,
 } from '../utils/helpers.ts';
 import { broadcastEvent } from '../utils/events.ts';
+import { uploadDocument } from '../utils/supabaseStorage.ts';
 import { uploadPrescription } from './uploads.ts';
 
 export const customerRouter = Router();
 
 customerRouter.use(requireAuth);
 
-customerRouter.get('/profile', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.get('/profile', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
-    const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.authUser!.id) as
+    const row = (await db.query('SELECT * FROM users WHERE id = $1', [req.authUser!.id])).rows[0] as
       | Record<string, any>
       | undefined;
     if (!row) {
@@ -36,7 +37,7 @@ customerRouter.get('/profile', requireRole('patient'), (req: AuthenticatedReques
   }
 });
 
-customerRouter.put('/profile', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.put('/profile', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const body = req.body || {};
     const name = String(body.name || req.authUser!.name).trim();
@@ -70,31 +71,21 @@ customerRouter.put('/profile', requireRole('patient'), (req: AuthenticatedReques
     }
 
     const db = getDb();
-    db.prepare(`
+    await db.query(`
       UPDATE users
-      SET name = ?,
-          phone = ?,
-          district = ?,
-          locality = ?,
-          address = COALESCE(?, address),
-          pincode = COALESCE(?, pincode),
-          latitude = COALESCE(?, latitude),
-          longitude = COALESCE(?, longitude),
-          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-      WHERE id = ?
-    `).run(
-      name,
-      phone,
-      district,
-      locality,
-      address !== undefined ? address || null : null,
-      pincode !== undefined ? pincode || null : null,
-      latitude,
-      longitude,
-      req.authUser!.id
-    );
+      SET name = $1,
+          phone = $2,
+          district = $3,
+          locality = $4,
+          address = COALESCE($5, address),
+          pincode = COALESCE($6, pincode),
+          latitude = COALESCE($7, latitude),
+          longitude = COALESCE($8, longitude),
+          updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      WHERE id = $9
+    `, [name, phone, district, locality, address !== undefined ? address || null : null, pincode !== undefined ? pincode || null : null, latitude, longitude, req.authUser!.id]);
 
-    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.authUser!.id) as Record<
+    const updated = (await db.query('SELECT * FROM users WHERE id = $1', [req.authUser!.id])).rows[0] as Record<
       string,
       any
     >;
@@ -105,45 +96,28 @@ customerRouter.put('/profile', requireRole('patient'), (req: AuthenticatedReques
   }
 });
 
-customerRouter.get('/workspace', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.get('/workspace', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
     const userId = req.authUser!.id;
 
-    const reqRows = db
-      .prepare('SELECT * FROM medicine_requests WHERE patient_id = ? ORDER BY created_at DESC')
-      .all(userId) as Array<Record<string, any>>;
+    const reqRows = (await db.query('SELECT * FROM medicine_requests WHERE patient_id = $1 ORDER BY created_at DESC', [userId])).rows as Array<Record<string, any>>;
 
     const reqIds = reqRows.map((r) => r.id);
     let respRows: Array<Record<string, any>> = [];
     if (reqIds.length > 0) {
-      const placeholders = reqIds.map(() => '?').join(', ');
-      respRows = db
-        .prepare(
-          `SELECT * FROM request_responses WHERE request_id IN (${placeholders}) ORDER BY responded_at DESC`
-        )
-        .all(...reqIds) as Array<Record<string, any>>;
+      respRows = (await db.query(`SELECT * FROM request_responses WHERE request_id = ANY($1::text[]) ORDER BY responded_at DESC`, [reqIds])).rows as Array<Record<string, any>>;
     }
 
-    const compRows = db
-      .prepare('SELECT * FROM complaints WHERE user_id = ? ORDER BY created_at DESC')
-      .all(userId) as Array<Record<string, any>>;
+    const compRows = (await db.query('SELECT * FROM complaints WHERE user_id = $1 ORDER BY created_at DESC', [userId])).rows as Array<Record<string, any>>;
 
-    const savedMedRows = db
-      .prepare('SELECT medicine_id FROM saved_medicines WHERE user_id = ? ORDER BY created_at DESC')
-      .all(userId) as Array<{ medicine_id: string }>;
+    const savedMedRows = (await db.query('SELECT medicine_id FROM saved_medicines WHERE user_id = $1 ORDER BY created_at DESC', [userId])).rows as Array<{ medicine_id: string }>;
 
-    const savedPhRows = db
-      .prepare('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = ? ORDER BY created_at DESC')
-      .all(userId) as Array<{ pharmacy_id: string }>;
+    const savedPhRows = (await db.query('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = $1 ORDER BY created_at DESC', [userId])).rows as Array<{ pharmacy_id: string }>;
 
-    const searchRows = db
-      .prepare('SELECT * FROM search_query_logs WHERE user_id = ? ORDER BY timestamp DESC LIMIT 100')
-      .all(userId) as Array<Record<string, any>>;
+    const searchRows = (await db.query('SELECT * FROM search_query_logs WHERE user_id = $1 ORDER BY timestamp DESC LIMIT 100', [userId])).rows as Array<Record<string, any>>;
 
-    const historyRows = db
-      .prepare('SELECT * FROM customer_history WHERE patient_id = ? ORDER BY recorded_at DESC')
-      .all(userId) as Array<Record<string, any>>;
+    const historyRows = (await db.query('SELECT * FROM customer_history WHERE patient_id = $1 ORDER BY recorded_at DESC', [userId])).rows as Array<Record<string, any>>;
 
     res.json({
       requests: reqRows.map(mapRequestRow),
@@ -160,22 +134,15 @@ customerRouter.get('/workspace', requireRole('patient'), (req: AuthenticatedRequ
   }
 });
 
-customerRouter.get('/requests', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.get('/requests', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
-    const reqRows = db
-      .prepare('SELECT * FROM medicine_requests WHERE patient_id = ? ORDER BY created_at DESC')
-      .all(req.authUser!.id) as Array<Record<string, any>>;
+    const reqRows = (await db.query('SELECT * FROM medicine_requests WHERE patient_id = $1 ORDER BY created_at DESC', [req.authUser!.id])).rows as Array<Record<string, any>>;
 
     const reqIds = reqRows.map((r) => r.id);
     let respRows: Array<Record<string, any>> = [];
     if (reqIds.length > 0) {
-      const placeholders = reqIds.map(() => '?').join(', ');
-      respRows = db
-        .prepare(
-          `SELECT * FROM request_responses WHERE request_id IN (${placeholders}) ORDER BY responded_at DESC`
-        )
-        .all(...reqIds) as Array<Record<string, any>>;
+      respRows = (await db.query(`SELECT * FROM request_responses WHERE request_id = ANY($1::text[]) ORDER BY responded_at DESC`, [reqIds])).rows as Array<Record<string, any>>;
     }
 
     res.json({
@@ -192,7 +159,7 @@ customerRouter.post(
   '/requests',
   requireRole('patient'),
   uploadPrescription.single('prescriptionFile'),
-  (req: AuthenticatedRequest, res) => {
+  async (req: AuthenticatedRequest, res) => {
     try {
       const body = req.body || {};
       const medicineName = String(body.medicineName || '').trim();
@@ -211,67 +178,51 @@ customerRouter.post(
 
       const db = getDb();
       const requestId = crypto.randomUUID();
-      const prescriptionUploaded = Boolean(req.file);
-      const prescriptionFileName = req.file?.originalname || null;
-      const prescriptionFilePath = req.file ? `prescriptions/${req.file.filename}` : null;
+      let prescriptionUploaded = false;
+      let prescriptionFileName: string | null = null;
+      let prescriptionFilePath: string | null = null;
+      if (req.file) {
+        const uploaded = await uploadDocument(
+          'prescriptions',
+          req.file.originalname,
+          req.file.mimetype,
+          req.file.buffer
+        );
+        prescriptionUploaded = true;
+        prescriptionFileName = req.file.originalname;
+        prescriptionFilePath = uploaded.storedPath;
+      }
 
-      const tx = db.transaction(() => {
-        db.prepare(`
+      const tx = () => withTransaction(async (client) => {
+      const db = client;
+        await db.query(`
           INSERT INTO medicine_requests (
             id, patient_id, patient_name, patient_phone, medicine_name, generic_name,
             quantity, form, preferred_district, preferred_locality,
             prescription_uploaded, prescription_file_name, prescription_file_path,
             notes, status, target_pharmacy_id, responses_count
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, 0)
-        `).run(
-          requestId,
-          req.authUser!.id,
-          req.authUser!.name,
-          req.authUser!.phone,
-          medicineName,
-          genericName || null,
-          quantity,
-          form,
-          preferredDistrict,
-          preferredLocality,
-          prescriptionUploaded ? 1 : 0,
-          prescriptionFileName,
-          prescriptionFilePath,
-          notes || null,
-          targetPharmacyId
-        );
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pending', $15, 0)
+        `, [requestId, req.authUser!.id, req.authUser!.name, req.authUser!.phone, medicineName, genericName || null, quantity, form, preferredDistrict, preferredLocality, prescriptionUploaded ? 1 : 0, prescriptionFileName, prescriptionFilePath, notes || null, targetPharmacyId]);
 
         // Notify target pharmacy or verified pharmacies in the same district
         let recipientOwners: Array<{ owner_id: string }> = [];
         if (targetPharmacyId) {
-          recipientOwners = db
-            .prepare("SELECT owner_id FROM pharmacies WHERE id = ? AND verification_status = 'verified' AND is_active = 1")
-            .all(targetPharmacyId) as Array<{ owner_id: string }>;
+          recipientOwners = (await db.query("SELECT owner_id FROM pharmacies WHERE id = $1 AND verification_status = 'verified' AND is_active = 1", [targetPharmacyId])).rows as Array<{ owner_id: string }>;
         } else {
-          recipientOwners = db
-            .prepare(
-              "SELECT owner_id FROM pharmacies WHERE district = ? COLLATE NOCASE AND verification_status = 'verified' AND is_active = 1"
-            )
-            .all(preferredDistrict) as Array<{ owner_id: string }>;
+          recipientOwners = (await db.query("SELECT owner_id FROM pharmacies WHERE LOWER(district) = LOWER($1) AND verification_status = 'verified' AND is_active = 1", [preferredDistrict])).rows as Array<{ owner_id: string }>;
         }
 
-        const insertNotif = db.prepare(`
-          INSERT INTO notifications (id, user_id, user_role, title, message, type)
-          VALUES (?, ?, 'pharmacy', ?, ?, 'request')
-        `);
         for (const owner of recipientOwners) {
-          insertNotif.run(
-            crypto.randomUUID(),
-            owner.owner_id,
-            `New Medicine Request: ${medicineName}`,
-            `${req.authUser!.name} in ${preferredLocality}, ${preferredDistrict} requested ${quantity} unit(s) of ${medicineName}.`
-          );
+          await db.query(`
+          INSERT INTO notifications (id, user_id, user_role, title, message, type)
+          VALUES ($1, $2, 'pharmacy', $3, $4, 'request')
+        `, [crypto.randomUUID(), owner.owner_id, `New Medicine Request: ${medicineName}`, `${req.authUser!.name} in ${preferredLocality}, ${preferredDistrict} requested ${quantity} unit(s) of ${medicineName}.`]);
         }
       });
 
-      tx();
+      await tx();
 
-      const created = db.prepare('SELECT * FROM medicine_requests WHERE id = ?').get(requestId) as Record<
+      const created = (await db.query('SELECT * FROM medicine_requests WHERE id = $1', [requestId])).rows[0] as Record<
         string,
         any
       >;
@@ -284,12 +235,10 @@ customerRouter.post(
   }
 );
 
-customerRouter.put('/requests/:id/cancel', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.put('/requests/:id/cancel', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
-    const row = db
-      .prepare('SELECT id, patient_id FROM medicine_requests WHERE id = ?')
-      .get(req.params.id) as { id: string; patient_id: string } | undefined;
+    const row = (await db.query('SELECT id, patient_id FROM medicine_requests WHERE id = $1', [req.params.id])).rows[0] as { id: string; patient_id: string } | undefined;
 
     if (!row) {
       res.status(404).json({ error: 'Medicine request not found.' });
@@ -300,9 +249,7 @@ customerRouter.put('/requests/:id/cancel', requireRole('patient'), (req: Authent
       return;
     }
 
-    db.prepare(
-      "UPDATE medicine_requests SET status = 'cancelled', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-    ).run(req.params.id);
+    await db.query(`UPDATE medicine_requests SET status = 'cancelled', updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE id = $1`, [req.params.id]);
 
     broadcastEvent('request_updated', { requestId: req.params.id });
     res.json({ ok: true });
@@ -312,15 +259,11 @@ customerRouter.put('/requests/:id/cancel', requireRole('patient'), (req: Authent
   }
 });
 
-customerRouter.get('/history', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.get('/history', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
-    const historyRows = db
-      .prepare('SELECT * FROM customer_history WHERE patient_id = ? ORDER BY recorded_at DESC')
-      .all(req.authUser!.id) as Array<Record<string, any>>;
-    const searchRows = db
-      .prepare('SELECT * FROM search_query_logs WHERE user_id = ? ORDER BY timestamp DESC LIMIT 100')
-      .all(req.authUser!.id) as Array<Record<string, any>>;
+    const historyRows = (await db.query('SELECT * FROM customer_history WHERE patient_id = $1 ORDER BY recorded_at DESC', [req.authUser!.id])).rows as Array<Record<string, any>>;
+    const searchRows = (await db.query('SELECT * FROM search_query_logs WHERE user_id = $1 ORDER BY timestamp DESC LIMIT 100', [req.authUser!.id])).rows as Array<Record<string, any>>;
 
     res.json({
       reservationHistory: historyRows.map(mapReservationRow),
@@ -332,15 +275,18 @@ customerRouter.get('/history', requireRole('patient'), (req: AuthenticatedReques
   }
 });
 
-customerRouter.get('/saved-medicines', requireRole('patient'), (req: AuthenticatedRequest, res) => {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT medicine_id FROM saved_medicines WHERE user_id = ? ORDER BY created_at DESC')
-    .all(req.authUser!.id) as Array<{ medicine_id: string }>;
-  res.json({ savedMedicineIds: rows.map((r) => r.medicine_id) });
+customerRouter.get('/saved-medicines', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
+  try {
+    const db = getDb();
+    const rows = (await db.query('SELECT medicine_id FROM saved_medicines WHERE user_id = $1 ORDER BY created_at DESC', [req.authUser!.id])).rows as Array<{ medicine_id: string }>;
+    res.json({ savedMedicineIds: rows.map((r) => r.medicine_id) });
+  } catch (error) {
+    console.error('Get saved medicines error:', error);
+    res.status(500).json({ error: 'Failed to load saved medicines.' });
+  }
 });
 
-customerRouter.post('/saved-medicines', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.post('/saved-medicines', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const medicineId = String(req.body?.medicineId || '').trim();
     if (!medicineId) {
@@ -349,24 +295,18 @@ customerRouter.post('/saved-medicines', requireRole('patient'), (req: Authentica
     }
 
     const db = getDb();
-    const existing = db
-      .prepare('SELECT id FROM saved_medicines WHERE user_id = ? AND medicine_id = ?')
-      .get(req.authUser!.id, medicineId) as { id: string } | undefined;
+    const existing = (await db.query('SELECT id FROM saved_medicines WHERE user_id = $1 AND medicine_id = $2', [req.authUser!.id, medicineId])).rows[0] as { id: string } | undefined;
 
     if (existing) {
-      db.prepare('DELETE FROM saved_medicines WHERE id = ?').run(existing.id);
+      await db.query('DELETE FROM saved_medicines WHERE id = $1', [existing.id]);
       res.json({ saved: false });
     } else {
-      const medExists = db.prepare('SELECT id FROM medicines WHERE id = ?').get(medicineId);
+      const medExists = (await db.query('SELECT id FROM medicines WHERE id = $1', [medicineId])).rows[0];
       if (!medExists) {
         res.status(404).json({ error: 'Medicine not found.' });
         return;
       }
-      db.prepare('INSERT INTO saved_medicines (id, user_id, medicine_id) VALUES (?, ?, ?)').run(
-        crypto.randomUUID(),
-        req.authUser!.id,
-        medicineId
-      );
+      await db.query('INSERT INTO saved_medicines (id, user_id, medicine_id) VALUES ($1, $2, $3)', [crypto.randomUUID(), req.authUser!.id, medicineId]);
       res.json({ saved: true });
     }
   } catch (err) {
@@ -375,15 +315,18 @@ customerRouter.post('/saved-medicines', requireRole('patient'), (req: Authentica
   }
 });
 
-customerRouter.get('/saved-pharmacies', requireRole('patient'), (req: AuthenticatedRequest, res) => {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = ? ORDER BY created_at DESC')
-    .all(req.authUser!.id) as Array<{ pharmacy_id: string }>;
-  res.json({ savedPharmacyIds: rows.map((r) => r.pharmacy_id) });
+customerRouter.get('/saved-pharmacies', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
+  try {
+    const db = getDb();
+    const rows = (await db.query('SELECT pharmacy_id FROM saved_pharmacies WHERE user_id = $1 ORDER BY created_at DESC', [req.authUser!.id])).rows as Array<{ pharmacy_id: string }>;
+    res.json({ savedPharmacyIds: rows.map((r) => r.pharmacy_id) });
+  } catch (error) {
+    console.error('Get saved pharmacies error:', error);
+    res.status(500).json({ error: 'Failed to load saved pharmacies.' });
+  }
 });
 
-customerRouter.post('/saved-pharmacies', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.post('/saved-pharmacies', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const pharmacyId = String(req.body?.pharmacyId || '').trim();
     if (!pharmacyId) {
@@ -392,24 +335,18 @@ customerRouter.post('/saved-pharmacies', requireRole('patient'), (req: Authentic
     }
 
     const db = getDb();
-    const existing = db
-      .prepare('SELECT id FROM saved_pharmacies WHERE user_id = ? AND pharmacy_id = ?')
-      .get(req.authUser!.id, pharmacyId) as { id: string } | undefined;
+    const existing = (await db.query('SELECT id FROM saved_pharmacies WHERE user_id = $1 AND pharmacy_id = $2', [req.authUser!.id, pharmacyId])).rows[0] as { id: string } | undefined;
 
     if (existing) {
-      db.prepare('DELETE FROM saved_pharmacies WHERE id = ?').run(existing.id);
+      await db.query('DELETE FROM saved_pharmacies WHERE id = $1', [existing.id]);
       res.json({ saved: false });
     } else {
-      const phExists = db.prepare('SELECT id FROM pharmacies WHERE id = ?').get(pharmacyId);
+      const phExists = (await db.query('SELECT id FROM pharmacies WHERE id = $1', [pharmacyId])).rows[0];
       if (!phExists) {
         res.status(404).json({ error: 'Pharmacy not found.' });
         return;
       }
-      db.prepare('INSERT INTO saved_pharmacies (id, user_id, pharmacy_id) VALUES (?, ?, ?)').run(
-        crypto.randomUUID(),
-        req.authUser!.id,
-        pharmacyId
-      );
+      await db.query('INSERT INTO saved_pharmacies (id, user_id, pharmacy_id) VALUES ($1, $2, $3)', [crypto.randomUUID(), req.authUser!.id, pharmacyId]);
       res.json({ saved: true });
     }
   } catch (err) {
@@ -418,7 +355,7 @@ customerRouter.post('/saved-pharmacies', requireRole('patient'), (req: Authentic
   }
 });
 
-customerRouter.post('/search-logs', requireRole('patient'), (req: AuthenticatedRequest, res) => {
+customerRouter.post('/search-logs', requireRole('patient'), async (req: AuthenticatedRequest, res) => {
   try {
     const query = String(req.body?.query || '').trim();
     const district = String(req.body?.district || 'All Districts').trim();
@@ -432,12 +369,12 @@ customerRouter.post('/search-logs', requireRole('patient'), (req: AuthenticatedR
 
     const db = getDb();
     const id = crypto.randomUUID();
-    db.prepare(`
+    await db.query(`
       INSERT INTO search_query_logs (id, user_id, query, district, locality, results_count, was_found)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(id, req.authUser!.id, query, district, locality || null, resultsCount, resultsCount > 0 ? 1 : 0);
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `, [id, req.authUser!.id, query, district, locality || null, resultsCount, resultsCount > 0 ? 1 : 0]);
 
-    const row = db.prepare('SELECT * FROM search_query_logs WHERE id = ?').get(id) as Record<
+    const row = (await db.query('SELECT * FROM search_query_logs WHERE id = $1', [id])).rows[0] as Record<
       string,
       any
     >;
@@ -448,18 +385,21 @@ customerRouter.post('/search-logs', requireRole('patient'), (req: AuthenticatedR
   }
 });
 
-customerRouter.get('/complaints', requireRole('patient', 'pharmacy', 'admin'), (req: AuthenticatedRequest, res) => {
-  const db = getDb();
-  const rows =
-    req.authUser!.role === 'admin'
-      ? (db.prepare('SELECT * FROM complaints ORDER BY created_at DESC').all() as Array<Record<string, any>>)
-      : (db
-          .prepare('SELECT * FROM complaints WHERE user_id = ? ORDER BY created_at DESC')
-          .all(req.authUser!.id) as Array<Record<string, any>>);
-  res.json({ complaints: rows.map(mapComplaintRow) });
+customerRouter.get('/complaints', requireRole('patient', 'pharmacy', 'admin'), async (req: AuthenticatedRequest, res) => {
+  try {
+    const db = getDb();
+    const rows =
+      req.authUser!.role === 'admin'
+        ? ((await db.query('SELECT * FROM complaints ORDER BY created_at DESC', [])).rows as Array<Record<string, any>>)
+        : ((await db.query('SELECT * FROM complaints WHERE user_id = $1 ORDER BY created_at DESC', [req.authUser!.id])).rows as Array<Record<string, any>>);
+    res.json({ complaints: rows.map(mapComplaintRow) });
+  } catch (error) {
+    console.error('Get complaints error:', error);
+    res.status(500).json({ error: 'Failed to load complaints.' });
+  }
 });
 
-customerRouter.post('/complaints', requireRole('patient', 'pharmacy'), (req: AuthenticatedRequest, res) => {
+customerRouter.post('/complaints', requireRole('patient', 'pharmacy'), async (req: AuthenticatedRequest, res) => {
   try {
     const subject = String(req.body?.subject || '').trim();
     const description = String(req.body?.description || '').trim();
@@ -473,12 +413,12 @@ customerRouter.post('/complaints', requireRole('patient', 'pharmacy'), (req: Aut
 
     const db = getDb();
     const id = crypto.randomUUID();
-    db.prepare(`
+    await db.query(`
       INSERT INTO complaints (id, user_id, user_name, pharmacy_id, pharmacy_name, subject, description, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'open')
-    `).run(id, req.authUser!.id, req.authUser!.name, pharmacyId, pharmacyName, subject, description);
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'open')
+    `, [id, req.authUser!.id, req.authUser!.name, pharmacyId, pharmacyName, subject, description]);
 
-    const created = db.prepare('SELECT * FROM complaints WHERE id = ?').get(id) as Record<string, any>;
+    const created = (await db.query('SELECT * FROM complaints WHERE id = $1', [id])).rows[0] as Record<string, any>;
     broadcastEvent('complaint_created', { complaintId: id });
     res.status(201).json({ complaint: mapComplaintRow(created) });
   } catch (err) {

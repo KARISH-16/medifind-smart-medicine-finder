@@ -94,7 +94,7 @@ export const AdminAuthPage: React.FC<AdminAuthPageProps> = ({ onSuccess, onBackH
             <Lock className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
             <span>
               {needsSetup
-                ? 'No administrator account exists yet. Create the primary administrator account for this local SQLite database.'
+                ? 'No administrator account exists yet. Create the primary administrator account for this PostgreSQL database.'
                 : 'Restricted portal. Only accounts provisioned with the admin role in the database can sign in here.'}
             </span>
           </div>

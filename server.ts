@@ -4,7 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
-import { initDatabase } from './server/database/db.ts';
+import { closeDatabase, initDatabase } from './server/database/db.ts';
 import { csrfGuard } from './server/middleware/auth.ts';
 import { authRouter } from './server/routes/auth.ts';
 import { publicRouter } from './server/routes/public.ts';
@@ -15,9 +15,11 @@ import { pharmacyRouter } from './server/routes/pharmacy.ts';
 import { adminRouter } from './server/routes/admin.ts';
 import { uploadsRouter } from './server/routes/uploads.ts';
 import { notificationsRouter } from './server/routes/notifications.ts';
+import { ensureDocumentBucket } from './server/utils/supabaseStorage.ts';
 
 export async function createMediFindApp(options?: { skipVite?: boolean }) {
-  initDatabase();
+  await initDatabase();
+  await ensureDocumentBucket();
 
   const app = express();
   app.set('trust proxy', 1);
@@ -26,6 +28,16 @@ export async function createMediFindApp(options?: { skipVite?: boolean }) {
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
   app.use('/api', csrfGuard);
+  app.get('/health', async (_req, res) => {
+    try {
+      const { getDb } = await import('./server/database/db.ts');
+      await getDb().query('SELECT 1');
+      res.status(200).json({ status: 'ok', database: 'connected' });
+    } catch (error) {
+      console.error('Health check database failure:', error);
+      res.status(503).json({ status: 'unhealthy', database: 'disconnected' });
+    }
+  });
 
   app.use('/api/auth', authRouter);
   app.use('/api/public', publicRouter);
@@ -84,9 +96,20 @@ if (isMainEntry) {
   const port = Number(process.env.PORT || 3000);
   createMediFindApp()
     .then((app) => {
-      app.listen(port, '0.0.0.0', () => {
+      const server = app.listen(port, '0.0.0.0', () => {
         console.log(`MediFind server running on http://0.0.0.0:${port}`);
       });
+
+      const shutdown = async (signal: string) => {
+        console.log(`Received ${signal}; shutting down gracefully.`);
+        server.close(async () => {
+          await closeDatabase();
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 10000).unref();
+      };
+      process.once('SIGTERM', () => void shutdown('SIGTERM'));
+      process.once('SIGINT', () => void shutdown('SIGINT'));
     })
     .catch((err) => {
       console.error('Failed to start MediFind server:', err);

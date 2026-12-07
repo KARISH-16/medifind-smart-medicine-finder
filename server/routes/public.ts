@@ -4,10 +4,9 @@ import { getPublicStatistics, registerSseClient } from '../utils/events.ts';
 
 export const publicRouter = Router();
 
-publicRouter.get('/statistics', (_req, res) => {
+publicRouter.get('/statistics', async (_req, res) => {
   try {
-    const db = getDb();
-    const stats = getPublicStatistics(db);
+    const stats = await getPublicStatistics(getDb());
     res.json(stats);
   } catch (err) {
     console.error('Failed to fetch public statistics:', err);
@@ -15,7 +14,7 @@ publicRouter.get('/statistics', (_req, res) => {
   }
 });
 
-publicRouter.get('/events', (req, res) => {
+publicRouter.get('/events', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
@@ -24,8 +23,7 @@ publicRouter.get('/events', (req, res) => {
   const unregister = registerSseClient(res);
 
   try {
-    const db = getDb();
-    const stats = getPublicStatistics(db);
+    const stats = await getPublicStatistics(getDb());
     res.write(`event: connected\ndata: ${JSON.stringify(stats)}\n\n`);
   } catch {
     // ignore initial write failures

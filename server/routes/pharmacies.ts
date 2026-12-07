@@ -7,7 +7,7 @@ export const pharmaciesRouter = Router();
 
 pharmaciesRouter.use(requireAuth);
 
-pharmaciesRouter.get('/nearby', requireRole('patient', 'admin'), (req, res) => {
+pharmaciesRouter.get('/nearby', requireRole('patient', 'admin'), async (req, res) => {
   try {
     const db = getDb();
     const q = String(req.query.q || '').trim().toLowerCase();
@@ -21,20 +21,14 @@ pharmaciesRouter.get('/nearby', requireRole('patient', 'admin'), (req, res) => {
 
     const hasCoords = lat !== null && lng !== null && !Number.isNaN(lat) && !Number.isNaN(lng);
 
-    const pharmacyRows = db
-      .prepare(
-        "SELECT * FROM pharmacies WHERE verification_status = 'verified' AND is_active = 1 ORDER BY created_at DESC"
-      )
-      .all() as Array<Record<string, any>>;
+    const pharmacyResult = await db.query("SELECT * FROM pharmacies WHERE verification_status = 'verified' AND is_active = 1 ORDER BY created_at DESC");
+    const pharmacyRows = pharmacyResult.rows as Array<Record<string, any>>;
 
-    const invRows = db
-      .prepare(
-        `SELECT pi.pharmacy_id, pi.expiry_date, pi.availability_status, pi.quantity
+    const invResult = await db.query(`SELECT pi.pharmacy_id, pi.expiry_date, pi.availability_status, pi.quantity
          FROM pharmacy_inventory pi
          INNER JOIN medicines m ON m.id = pi.medicine_id
-         WHERE pi.is_active = 1 AND m.is_active = 1`
-      )
-      .all() as Array<{
+         WHERE pi.is_active = 1 AND m.is_active = 1`);
+    const invRows = invResult.rows as Array<{
         pharmacy_id: string;
         expiry_date: string;
         availability_status: string;

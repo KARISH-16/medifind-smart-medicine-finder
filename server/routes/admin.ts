@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { getDb } from '../database/db.ts';
+import { getDb, withTransaction } from '../database/db.ts';
 import { requireAuth, requireRole } from '../middleware/auth.ts';
 import {
   mapComplaintRow,
@@ -18,33 +18,17 @@ export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireRole('admin'));
 
-adminRouter.get('/overview', (_req, res) => {
+adminRouter.get('/overview', async (_req, res) => {
   try {
     const db = getDb();
-    const pharmacies = db
-      .prepare('SELECT * FROM pharmacies ORDER BY created_at DESC')
-      .all() as Array<Record<string, any>>;
-    const medicines = db
-      .prepare('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC')
-      .all() as Array<Record<string, any>>;
-    const inventory = db
-      .prepare('SELECT * FROM pharmacy_inventory WHERE is_active = 1 ORDER BY last_updated DESC')
-      .all() as Array<Record<string, any>>;
-    const inventoryHistory = db
-      .prepare('SELECT * FROM inventory_update_history ORDER BY updated_at DESC LIMIT 150')
-      .all() as Array<Record<string, any>>;
-    const requests = db
-      .prepare('SELECT * FROM medicine_requests ORDER BY created_at DESC')
-      .all() as Array<Record<string, any>>;
-    const responses = db
-      .prepare('SELECT * FROM request_responses ORDER BY responded_at DESC')
-      .all() as Array<Record<string, any>>;
-    const complaints = db
-      .prepare('SELECT * FROM complaints ORDER BY created_at DESC')
-      .all() as Array<Record<string, any>>;
-    const searchLogs = db
-      .prepare('SELECT * FROM search_query_logs ORDER BY timestamp DESC LIMIT 100')
-      .all() as Array<Record<string, any>>;
+    const pharmacies = (await db.query('SELECT * FROM pharmacies ORDER BY created_at DESC', [])).rows as Array<Record<string, any>>;
+    const medicines = (await db.query('SELECT * FROM medicines WHERE is_active = 1 ORDER BY name ASC', [])).rows as Array<Record<string, any>>;
+    const inventory = (await db.query('SELECT * FROM pharmacy_inventory WHERE is_active = 1 ORDER BY last_updated DESC', [])).rows as Array<Record<string, any>>;
+    const inventoryHistory = (await db.query('SELECT * FROM inventory_update_history ORDER BY updated_at DESC LIMIT 150', [])).rows as Array<Record<string, any>>;
+    const requests = (await db.query('SELECT * FROM medicine_requests ORDER BY created_at DESC', [])).rows as Array<Record<string, any>>;
+    const responses = (await db.query('SELECT * FROM request_responses ORDER BY responded_at DESC', [])).rows as Array<Record<string, any>>;
+    const complaints = (await db.query('SELECT * FROM complaints ORDER BY created_at DESC', [])).rows as Array<Record<string, any>>;
+    const searchLogs = (await db.query('SELECT * FROM search_query_logs ORDER BY timestamp DESC LIMIT 100', [])).rows as Array<Record<string, any>>;
 
     res.json({
       pharmacies: pharmacies.map(mapPharmacyRow),
@@ -62,7 +46,7 @@ adminRouter.get('/overview', (_req, res) => {
   }
 });
 
-adminRouter.put('/pharmacies/:id/verify', (req, res) => {
+adminRouter.put('/pharmacies/:id/verify', async (req, res) => {
   try {
     const status = String(req.body?.status || '').trim();
     const remarks = String(req.body?.remarks || '').trim();
@@ -73,7 +57,7 @@ adminRouter.put('/pharmacies/:id/verify', (req, res) => {
     }
 
     const db = getDb();
-    const pharmacy = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(req.params.id) as
+    const pharmacy = (await db.query('SELECT * FROM pharmacies WHERE id = $1', [req.params.id])).rows[0] as
       | Record<string, any>
       | undefined;
 
@@ -82,14 +66,15 @@ adminRouter.put('/pharmacies/:id/verify', (req, res) => {
       return;
     }
 
-    const tx = db.transaction(() => {
-      db.prepare(`
+    const tx = () => withTransaction(async (client) => {
+      const db = client;
+      await db.query(`
         UPDATE pharmacies
-        SET verification_status = ?,
-            verification_remarks = ?,
-            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-        WHERE id = ?
-      `).run(status, remarks || null, pharmacy.id);
+        SET verification_status = $1,
+            verification_remarks = $2,
+            updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+        WHERE id = $3
+      `, [status, remarks || null, pharmacy.id]);
 
       const title =
         status === 'verified'
@@ -103,19 +88,19 @@ adminRouter.put('/pharmacies/:id/verify', (req, res) => {
           ? `Your pharmacy "${pharmacy.name}" is now verified and visible to patients.`
           : `Status updated to ${status.toUpperCase()}. Remarks: ${remarks || 'Reviewed by Administrator.'}`;
 
-      db.prepare(`
+      await db.query(`
         INSERT INTO notifications (id, user_id, user_role, title, message, type)
-        VALUES (?, ?, 'pharmacy', ?, ?, 'verification')
-      `).run(crypto.randomUUID(), pharmacy.owner_id, title, message);
+        VALUES ($1, $2, 'pharmacy', $3, $4, 'verification')
+      `, [crypto.randomUUID(), pharmacy.owner_id, title, message]);
     });
 
-    tx();
+    await tx();
 
-    const updated = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(pharmacy.id) as Record<
+    const updated = (await db.query('SELECT * FROM pharmacies WHERE id = $1', [pharmacy.id])).rows[0] as Record<
       string,
       any
     >;
-    broadcastStatsAndRefresh(db, `pharmacy_${status}`);
+    await broadcastStatsAndRefresh(db, `pharmacy_${status}`);
     res.json({ pharmacy: mapPharmacyRow(updated) });
   } catch (err) {
     console.error('Admin verify pharmacy error:', err);
@@ -123,7 +108,7 @@ adminRouter.put('/pharmacies/:id/verify', (req, res) => {
   }
 });
 
-adminRouter.post('/medicines', (req, res) => {
+adminRouter.post('/medicines', async (req, res) => {
   try {
     const m = req.body || {};
     const name = String(m.name || '').trim();
@@ -146,30 +131,16 @@ adminRouter.post('/medicines', (req, res) => {
 
     const db = getDb();
     const id = crypto.randomUUID();
-    db.prepare(`
+    await db.query(`
       INSERT INTO medicines (
         id, name, brand_name, generic_name, composition, strength, form,
         manufacturer, prescription_required, standard_mrp, category,
         description, storage_instructions
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id,
-      name,
-      brandName,
-      genericName,
-      composition,
-      strength,
-      form,
-      manufacturer,
-      prescriptionRequired ? 1 : 0,
-      standardMrp,
-      category,
-      description,
-      storageInstructions
-    );
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+    `, [id, name, brandName, genericName, composition, strength, form, manufacturer, prescriptionRequired ? 1 : 0, standardMrp, category, description, storageInstructions]);
 
-    const created = db.prepare('SELECT * FROM medicines WHERE id = ?').get(id) as Record<string, any>;
-    broadcastStatsAndRefresh(db, 'medicine_catalog_added');
+    const created = (await db.query('SELECT * FROM medicines WHERE id = $1', [id])).rows[0] as Record<string, any>;
+    await broadcastStatsAndRefresh(db, 'medicine_catalog_added');
     res.status(201).json({ medicine: mapMedicineRow(created) });
   } catch (err) {
     console.error('Admin add medicine error:', err);
@@ -177,10 +148,10 @@ adminRouter.post('/medicines', (req, res) => {
   }
 });
 
-adminRouter.put('/medicines/:id', (req, res) => {
+adminRouter.put('/medicines/:id', async (req, res) => {
   try {
     const db = getDb();
-    const existing = db.prepare('SELECT id FROM medicines WHERE id = ?').get(req.params.id);
+    const existing = (await db.query('SELECT id FROM medicines WHERE id = $1', [req.params.id])).rows[0];
     if (!existing) {
       res.status(404).json({ error: 'Medicine not found.' });
       return;
@@ -200,34 +171,20 @@ adminRouter.put('/medicines/:id', (req, res) => {
     const description = m.description ? String(m.description).trim() : null;
     const storageInstructions = m.storageInstructions ? String(m.storageInstructions).trim() : null;
 
-    db.prepare(`
+    await db.query(`
       UPDATE medicines
-      SET name = ?, brand_name = ?, generic_name = ?, composition = ?, strength = ?,
-          form = ?, manufacturer = ?, prescription_required = ?, standard_mrp = ?,
-          category = ?, description = ?, storage_instructions = ?,
-          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-      WHERE id = ?
-    `).run(
-      name,
-      brandName,
-      genericName,
-      composition,
-      strength,
-      form,
-      manufacturer,
-      prescriptionRequired ? 1 : 0,
-      standardMrp,
-      category,
-      description,
-      storageInstructions,
-      req.params.id
-    );
+      SET name = $1, brand_name = $2, generic_name = $3, composition = $4, strength = $5,
+          form = $6, manufacturer = $7, prescription_required = $8, standard_mrp = $9,
+          category = $10, description = $11, storage_instructions = $12,
+          updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      WHERE id = $13
+    `, [name, brandName, genericName, composition, strength, form, manufacturer, prescriptionRequired ? 1 : 0, standardMrp, category, description, storageInstructions, req.params.id]);
 
-    const updated = db.prepare('SELECT * FROM medicines WHERE id = ?').get(req.params.id) as Record<
+    const updated = (await db.query('SELECT * FROM medicines WHERE id = $1', [req.params.id])).rows[0] as Record<
       string,
       any
     >;
-    broadcastStatsAndRefresh(db, 'medicine_catalog_updated');
+    await broadcastStatsAndRefresh(db, 'medicine_catalog_updated');
     res.json({ medicine: mapMedicineRow(updated) });
   } catch (err) {
     console.error('Admin update medicine error:', err);
@@ -235,25 +192,25 @@ adminRouter.put('/medicines/:id', (req, res) => {
   }
 });
 
-adminRouter.put('/complaints/:id/resolve', (req, res) => {
+adminRouter.put('/complaints/:id/resolve', async (req, res) => {
   try {
     const db = getDb();
-    const existing = db.prepare('SELECT id FROM complaints WHERE id = ?').get(req.params.id);
+    const existing = (await db.query('SELECT id FROM complaints WHERE id = $1', [req.params.id])).rows[0];
     if (!existing) {
       res.status(404).json({ error: 'Complaint not found.' });
       return;
     }
 
     const notes = String(req.body?.notes || 'Reviewed and resolved by Administrator.').trim();
-    db.prepare(`
+    await db.query(`
       UPDATE complaints
       SET status = 'resolved',
-          admin_notes = ?,
-          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-      WHERE id = ?
-    `).run(notes, req.params.id);
+          admin_notes = $1,
+          updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+      WHERE id = $2
+    `, [notes, req.params.id]);
 
-    const updated = db.prepare('SELECT * FROM complaints WHERE id = ?').get(req.params.id) as Record<
+    const updated = (await db.query('SELECT * FROM complaints WHERE id = $1', [req.params.id])).rows[0] as Record<
       string,
       any
     >;

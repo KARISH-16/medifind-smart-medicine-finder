@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { getDb } from '../database/db.ts';
+import { getDb, withTransaction } from '../database/db.ts';
 import {
   authRateLimiter,
   clearSessionCookie,
@@ -20,11 +20,12 @@ import {
   validateIndianPhone,
 } from '../utils/helpers.ts';
 import { broadcastStatsAndRefresh } from '../utils/events.ts';
+import { uploadDocument } from '../utils/supabaseStorage.ts';
 import { uploadLicense } from './uploads.ts';
 
 export const authRouter = Router();
 
-authRouter.post('/customer/register', authRateLimiter, (req, res) => {
+authRouter.post('/customer/register', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const {
       fullName,
@@ -71,7 +72,7 @@ authRouter.post('/customer/register', authRateLimiter, (req, res) => {
     }
 
     const db = getDb();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(resolvedEmail);
+    const existing = (await db.query('SELECT id FROM users WHERE email = $1', [resolvedEmail])).rows[0];
     if (existing) {
       res.status(409).json({
         error: 'An account with this email address already exists. Please sign in instead.',
@@ -82,26 +83,14 @@ authRouter.post('/customer/register', authRateLimiter, (req, res) => {
     const userId = crypto.randomUUID();
     const passwordHash = bcrypt.hashSync(resolvedPassword, 12);
 
-    db.prepare(`
+    await db.query(`
       INSERT INTO users (
         id, name, email, phone, password_hash, role, state, district, locality,
         address, pincode, latitude, longitude
-      ) VALUES (?, ?, ?, ?, ?, 'patient', 'Tamil Nadu', ?, ?, ?, ?, ?, ?)
-    `).run(
-      userId,
-      resolvedName,
-      resolvedEmail,
-      resolvedPhone,
-      passwordHash,
-      resolvedDistrict,
-      resolvedLocality,
-      resolvedAddress || null,
-      pincode ? String(pincode).trim() : null,
-      latitude != null && !Number.isNaN(Number(latitude)) ? Number(latitude) : null,
-      longitude != null && !Number.isNaN(Number(longitude)) ? Number(longitude) : null
-    );
+      ) VALUES ($1, $2, $3, $4, $5, 'patient', 'Tamil Nadu', $6, $7, $8, $9, $10, $11)
+    `, [userId, resolvedName, resolvedEmail, resolvedPhone, passwordHash, resolvedDistrict, resolvedLocality, resolvedAddress || null, pincode ? String(pincode).trim() : null, latitude != null && !Number.isNaN(Number(latitude)) ? Number(latitude) : null, longitude != null && !Number.isNaN(Number(longitude)) ? Number(longitude) : null]);
 
-    const createdRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+    const createdRow = (await db.query('SELECT * FROM users WHERE id = $1', [userId])).rows[0] as Record<string, any>;
     const token = signAuthToken({ userId, role: 'patient', email: resolvedEmail });
     setSessionCookie(req, res, token);
 
@@ -115,7 +104,7 @@ authRouter.post('/customer/register', authRateLimiter, (req, res) => {
   }
 });
 
-authRouter.post('/customer/login', authRateLimiter, (req, res) => {
+authRouter.post('/customer/login', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
@@ -126,7 +115,7 @@ authRouter.post('/customer/login', authRateLimiter, (req, res) => {
     }
 
     const db = getDb();
-    const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+    const userRow = (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0] as
       | Record<string, any>
       | undefined;
 
@@ -159,7 +148,7 @@ authRouter.post(
   '/pharmacy/register',
   authRateLimiter,
   uploadLicense.single('licenseFile'),
-  (req, res) => {
+  async (req: AuthenticatedRequest, res) => {
     try {
       const body = req.body || {};
       const pharmacyName = String(body.pharmacyName || body.name || '').trim();
@@ -225,7 +214,7 @@ authRouter.post(
       }
 
       const db = getDb();
-      const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      const existingEmail = (await db.query('SELECT id FROM users WHERE email = $1', [email])).rows[0];
       if (existingEmail) {
         res.status(409).json({
           error: 'An account with this email address already exists. Please use Pharmacy Sign In.',
@@ -233,9 +222,7 @@ authRouter.post(
         return;
       }
 
-      const existingLicense = db
-        .prepare('SELECT id FROM pharmacies WHERE drug_license_number = ?')
-        .get(drugLicenseNumber);
+      const existingLicense = (await db.query('SELECT id FROM pharmacies WHERE drug_license_number = $1', [drugLicenseNumber])).rows[0];
       if (existingLicense) {
         res.status(409).json({
           error: `Drug License Number "${drugLicenseNumber}" is already registered on MediFind.`,
@@ -246,84 +233,55 @@ authRouter.post(
       const userId = crypto.randomUUID();
       const pharmacyId = crypto.randomUUID();
       const passwordHash = bcrypt.hashSync(password, 12);
-      const licenseFileName = req.file?.originalname || null;
-      const licenseFilePath = req.file ? `pharmacy-licenses/${req.file.filename}` : null;
+      let licenseFileName: string | null = null;
+      let licenseFilePath: string | null = null;
+      if (req.file) {
+        const uploaded = await uploadDocument(
+          'pharmacy-licenses',
+          req.file.originalname,
+          req.file.mimetype,
+          req.file.buffer
+        );
+        licenseFileName = req.file.originalname;
+        licenseFilePath = uploaded.storedPath;
+      }
 
-      const tx = db.transaction(() => {
-        db.prepare(`
+      const tx = () => withTransaction(async (client) => {
+      const db = client;
+        await db.query(`
           INSERT INTO users (
             id, name, email, phone, password_hash, role, state, district, locality,
             address, pincode, latitude, longitude
-          ) VALUES (?, ?, ?, ?, ?, 'pharmacy', 'Tamil Nadu', ?, ?, ?, ?, ?, ?)
-        `).run(
-          userId,
-          ownerName,
-          email,
-          phone,
-          passwordHash,
-          district,
-          locality,
-          fullAddress,
-          pincode,
-          lat,
-          lng
-        );
+          ) VALUES ($1, $2, $3, $4, $5, 'pharmacy', 'Tamil Nadu', $6, $7, $8, $9, $10, $11)
+        `, [userId, ownerName, email, phone, passwordHash, district, locality, fullAddress, pincode, lat, lng]);
 
-        db.prepare(`
+        await db.query(`
           INSERT INTO pharmacies (
             id, owner_id, name, owner_name, email, phone, contact_number, whatsapp_number,
             full_address, state, district, locality, pincode, lat, lng,
             drug_license_number, pharmacist_name, pharmacist_reg_number, opening_hours,
             verification_status, verification_remarks, license_document_name, license_document_path
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Tamil Nadu', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
-        `).run(
-          pharmacyId,
-          userId,
-          pharmacyName,
-          ownerName,
-          email,
-          phone,
-          contactNumber,
-          whatsappNumber,
-          fullAddress,
-          district,
-          locality,
-          pincode,
-          lat,
-          lng,
-          drugLicenseNumber,
-          pharmacistName,
-          pharmacistRegNumber,
-          openingHours,
-          'Submitted for administrative verification.',
-          licenseFileName,
-          licenseFilePath
-        );
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'Tamil Nadu', $10, $11, $12, $13, $14, $15, $16, $17, $18, 'pending', $19, $20, $21)
+        `, [pharmacyId, userId, pharmacyName, ownerName, email, phone, contactNumber, whatsappNumber, fullAddress, district, locality, pincode, lat, lng, drugLicenseNumber, pharmacistName, pharmacistRegNumber, openingHours, 'Submitted for administrative verification.', licenseFileName, licenseFilePath]);
 
         // Notify admins if any exist
-        const admins = db.prepare("SELECT id FROM users WHERE role = 'admin'").all() as Array<{ id: string }>;
-        const insertNotif = db.prepare(`
-          INSERT INTO notifications (id, user_id, user_role, title, message, type)
-          VALUES (?, ?, 'admin', ?, ?, 'verification')
-        `);
+        const admins = (await db.query("SELECT id FROM users WHERE role = 'admin'", [])).rows as Array<{ id: string }>;
         for (const admin of admins) {
-          insertNotif.run(
-            crypto.randomUUID(),
-            admin.id,
-            'New Pharmacy Registration Pending',
-            `${pharmacyName} (${locality}, ${district}) submitted Drug License ${drugLicenseNumber} for verification.`
-          );
+          await db.query(`
+          INSERT INTO notifications (id, user_id, user_role, title, message, type)
+          VALUES ($1, $2, 'admin', $3, $4, 'verification')
+        `, [crypto.randomUUID(), admin.id, 'New Pharmacy Registration Pending', `${pharmacyName} (${locality}, ${district}) submitted Drug License ${drugLicenseNumber} for verification.`]);
         }
       });
 
-      tx();
+      await tx();
 
-      const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
-      const pharmacyRow = db.prepare('SELECT * FROM pharmacies WHERE id = ?').get(pharmacyId) as Record<string, any>;
+      const userRow = (await db.query('SELECT * FROM users WHERE id = $1', [userId])).rows[0] as Record<string, any>;
+      const pharmacyRow = (await db.query('SELECT * FROM pharmacies WHERE id = $1', [pharmacyId])).rows[0] as Record<string, any>;
 
       const token = signAuthToken({ userId, role: 'pharmacy', email });
       setSessionCookie(req, res, token);
-      broadcastStatsAndRefresh(db, 'pharmacy_registered');
+      await broadcastStatsAndRefresh(db, 'pharmacy_registered');
 
       res.status(201).json({
         user: mapUserRow(userRow),
@@ -337,7 +295,7 @@ authRouter.post(
   }
 );
 
-authRouter.post('/pharmacy/login', authRateLimiter, (req, res) => {
+authRouter.post('/pharmacy/login', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
@@ -348,7 +306,7 @@ authRouter.post('/pharmacy/login', authRateLimiter, (req, res) => {
     }
 
     const db = getDb();
-    const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+    const userRow = (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0] as
       | Record<string, any>
       | undefined;
 
@@ -367,9 +325,7 @@ authRouter.post('/pharmacy/login', authRateLimiter, (req, res) => {
       return;
     }
 
-    const pharmacyRow = db
-      .prepare('SELECT * FROM pharmacies WHERE owner_id = ?')
-      .get(userRow.id) as Record<string, any> | undefined;
+    const pharmacyRow = (await db.query('SELECT * FROM pharmacies WHERE owner_id = $1', [userRow.id])).rows[0] as Record<string, any> | undefined;
 
     const token = signAuthToken({ userId: userRow.id, role: 'pharmacy', email: userRow.email });
     setSessionCookie(req, res, token);
@@ -384,13 +340,11 @@ authRouter.post('/pharmacy/login', authRateLimiter, (req, res) => {
   }
 });
 
-authRouter.get('/admin/status', (_req, res) => {
+authRouter.get('/admin/status', async (_req: AuthenticatedRequest, res) => {
   try {
     const db = getDb();
     const envConfigured = Boolean(process.env.ADMIN_EMAIL?.trim() && process.env.ADMIN_PASSWORD?.trim());
-    const adminCountRow = db
-      .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'")
-      .get() as { cnt: number };
+    const adminCountRow = (await db.query("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'", [])).rows[0] as { cnt: number };
 
     res.json({
       needsSetup: !envConfigured && adminCountRow.cnt === 0,
@@ -401,7 +355,7 @@ authRouter.get('/admin/status', (_req, res) => {
   }
 });
 
-authRouter.post('/admin/setup', authRateLimiter, (req, res) => {
+authRouter.post('/admin/setup', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const envConfigured = Boolean(process.env.ADMIN_EMAIL?.trim() && process.env.ADMIN_PASSWORD?.trim());
     if (envConfigured) {
@@ -412,9 +366,7 @@ authRouter.post('/admin/setup', authRateLimiter, (req, res) => {
     }
 
     const db = getDb();
-    const existingAdmin = db
-      .prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1")
-      .get();
+    const existingAdmin = (await db.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1", [])).rows[0];
     if (existingAdmin) {
       res.status(403).json({
         error: 'An administrator account already exists. Public registration cannot create admins.',
@@ -435,7 +387,7 @@ authRouter.post('/admin/setup', authRateLimiter, (req, res) => {
       return;
     }
 
-    const existingEmail = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    const existingEmail = (await db.query('SELECT id FROM users WHERE email = $1', [email])).rows[0];
     if (existingEmail) {
       res.status(409).json({ error: 'This email is already registered under another account.' });
       return;
@@ -445,20 +397,21 @@ authRouter.post('/admin/setup', authRateLimiter, (req, res) => {
     const adminId = crypto.randomUUID();
     const hash = bcrypt.hashSync(password, 12);
 
-    const tx = db.transaction(() => {
-      db.prepare(`
+    const tx = () => withTransaction(async (client) => {
+      const db = client;
+      await db.query(`
         INSERT INTO users (id, name, email, phone, password_hash, role, state, district, locality)
-        VALUES (?, ?, ?, '+919840000001', ?, 'admin', 'Tamil Nadu', 'Chennai', 'Anna Nagar')
-      `).run(userId, name, email, hash);
+        VALUES ($1, $2, $3, '+919840000001', $4, 'admin', 'Tamil Nadu', 'Chennai', 'Anna Nagar')
+      `, [userId, name, email, hash]);
 
-      db.prepare(`
+      await db.query(`
         INSERT INTO admin_users (id, user_id, email, permissions, last_login_at)
-        VALUES (?, ?, ?, 'full_oversight', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
-      `).run(adminId, userId, email);
+        VALUES ($1, $2, $3, 'full_oversight', to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+      `, [adminId, userId, email]);
     });
-    tx();
+    await tx();
 
-    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+    const userRow = (await db.query('SELECT * FROM users WHERE id = $1', [userId])).rows[0] as Record<string, any>;
     const token = signAuthToken({ userId, role: 'admin', email });
     setSessionCookie(req, res, token);
 
@@ -469,7 +422,7 @@ authRouter.post('/admin/setup', authRateLimiter, (req, res) => {
   }
 });
 
-authRouter.post('/admin/login', authRateLimiter, (req, res) => {
+authRouter.post('/admin/login', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
@@ -484,36 +437,32 @@ authRouter.post('/admin/login', authRateLimiter, (req, res) => {
     const envPassword = process.env.ADMIN_PASSWORD?.trim();
 
     if (envEmail && envPassword && email === envEmail && password === envPassword) {
-      let userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+      let userRow = (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0] as
         | Record<string, any>
         | undefined;
       if (!userRow) {
         const userId = crypto.randomUUID();
         const adminId = crypto.randomUUID();
         const hash = bcrypt.hashSync(envPassword, 12);
-        const tx = db.transaction(() => {
-          db.prepare(`
+        const tx = () => withTransaction(async (client) => {
+      const db = client;
+          await db.query(`
             INSERT INTO users (id, name, email, phone, password_hash, role, state, district, locality)
-            VALUES (?, 'State Drug Administrator', ?, '+919840000001', ?, 'admin', 'Tamil Nadu', 'Chennai', 'Anna Nagar')
-          `).run(userId, email, hash);
-          db.prepare('INSERT INTO admin_users (id, user_id, email) VALUES (?, ?, ?)').run(
-            adminId,
-            userId,
-            email
-          );
+            VALUES ($1, 'State Drug Administrator', $2, '+919840000001', $3, 'admin', 'Tamil Nadu', 'Chennai', 'Anna Nagar')
+          `, [userId, email, hash]);
+          await db.query('INSERT INTO admin_users (id, user_id, email) VALUES ($1, $2, $3)', [adminId, userId, email]);
         });
-        tx();
-        userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId) as Record<string, any>;
+        await tx();
+        userRow = (await db.query('SELECT * FROM users WHERE id = $1', [userId])).rows[0] as Record<string, any>;
       }
-      db.prepare("UPDATE admin_users SET last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?")
-        .run(userRow.id);
+      await db.query(`UPDATE admin_users SET last_login_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE user_id = $1`, [userRow.id]);
       const token = signAuthToken({ userId: userRow.id, role: 'admin', email: userRow.email });
       setSessionCookie(req, res, token);
       res.json({ user: mapUserRow(userRow) });
       return;
     }
 
-    const userRow = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+    const userRow = (await db.query('SELECT * FROM users WHERE email = $1', [email])).rows[0] as
       | Record<string, any>
       | undefined;
 
@@ -527,8 +476,7 @@ authRouter.post('/admin/login', authRateLimiter, (req, res) => {
       return;
     }
 
-    db.prepare("UPDATE admin_users SET last_login_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?")
-      .run(userRow.id);
+    await db.query(`UPDATE admin_users SET last_login_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE user_id = $1`, [userRow.id]);
 
     const token = signAuthToken({ userId: userRow.id, role: 'admin', email: userRow.email });
     setSessionCookie(req, res, token);
@@ -540,7 +488,7 @@ authRouter.post('/admin/login', authRateLimiter, (req, res) => {
   }
 });
 
-authRouter.post('/forgot-password', authRateLimiter, (req, res) => {
+authRouter.post('/forgot-password', authRateLimiter, async (req: AuthenticatedRequest, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!email) {
@@ -549,7 +497,7 @@ authRouter.post('/forgot-password', authRateLimiter, (req, res) => {
     }
 
     const db = getDb();
-    const userRow = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as
+    const userRow = (await db.query('SELECT id FROM users WHERE email = $1', [email])).rows[0] as
       | { id: string }
       | undefined;
 
@@ -557,10 +505,10 @@ authRouter.post('/forgot-password', authRateLimiter, (req, res) => {
       const rawToken = crypto.randomBytes(32).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-      db.prepare(`
+      await db.query(`
         INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at)
-        VALUES (?, ?, ?, ?)
-      `).run(crypto.randomUUID(), userRow.id, tokenHash, expiresAt);
+        VALUES ($1, $2, $3, $4)
+      `, [crypto.randomUUID(), userRow.id, tokenHash, expiresAt]);
     }
 
     res.json({
@@ -573,7 +521,7 @@ authRouter.post('/forgot-password', authRateLimiter, (req, res) => {
   }
 });
 
-authRouter.post('/change-password', requireAuth, (req: AuthenticatedRequest, res) => {
+authRouter.post('/change-password', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
@@ -584,9 +532,7 @@ authRouter.post('/change-password', requireAuth, (req: AuthenticatedRequest, res
     }
 
     const db = getDb();
-    const userRow = db
-      .prepare('SELECT id, password_hash FROM users WHERE id = ?')
-      .get(req.authUser!.id) as { id: string; password_hash: string } | undefined;
+    const userRow = (await db.query('SELECT id, password_hash FROM users WHERE id = $1', [req.authUser!.id])).rows[0] as { id: string; password_hash: string } | undefined;
 
     if (!userRow || !bcrypt.compareSync(currentPassword, userRow.password_hash)) {
       res.status(401).json({ error: 'Current password is incorrect.' });
@@ -594,9 +540,7 @@ authRouter.post('/change-password', requireAuth, (req: AuthenticatedRequest, res
     }
 
     const newHash = bcrypt.hashSync(newPassword, 12);
-    db.prepare(
-      "UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?"
-    ).run(newHash, userRow.id);
+    await db.query(`UPDATE users SET password_hash = $1, updated_at = to_char(CURRENT_TIMESTAMP AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE id = $2`, [newHash, userRow.id]);
 
     res.json({ message: 'Password updated successfully.' });
   } catch (err) {
@@ -605,16 +549,16 @@ authRouter.post('/change-password', requireAuth, (req: AuthenticatedRequest, res
   }
 });
 
-authRouter.post('/logout', (req, res) => {
+authRouter.post('/logout', async (req: AuthenticatedRequest, res) => {
   const token = extractTokenFromRequest(req);
   if (token) {
-    revokeAuthToken(token);
+    await revokeAuthToken(token);
   }
   clearSessionCookie(req, res);
   res.json({ ok: true });
 });
 
-authRouter.get('/me', (req, res) => {
+authRouter.get('/me', async (req: AuthenticatedRequest, res) => {
   try {
     const token = extractTokenFromRequest(req);
     if (!token) {
@@ -622,7 +566,7 @@ authRouter.get('/me', (req, res) => {
       return;
     }
 
-    const decoded = verifyAuthToken(token);
+    const decoded = await verifyAuthToken(token);
     if (!decoded) {
       clearSessionCookie(req, res);
       res.json({ user: null, pharmacy: null });
@@ -630,7 +574,7 @@ authRouter.get('/me', (req, res) => {
     }
 
     const db = getDb();
-    const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(decoded.userId) as
+    const userRow = (await db.query('SELECT * FROM users WHERE id = $1', [decoded.userId])).rows[0] as
       | Record<string, any>
       | undefined;
 
@@ -642,9 +586,7 @@ authRouter.get('/me', (req, res) => {
 
     let pharmacy = null;
     if (userRow.role === 'pharmacy') {
-      const pharmacyRow = db
-        .prepare('SELECT * FROM pharmacies WHERE owner_id = ?')
-        .get(userRow.id) as Record<string, any> | undefined;
+      const pharmacyRow = (await db.query('SELECT * FROM pharmacies WHERE owner_id = $1', [userRow.id])).rows[0] as Record<string, any> | undefined;
       if (pharmacyRow) {
         pharmacy = mapPharmacyRow(pharmacyRow);
       }
